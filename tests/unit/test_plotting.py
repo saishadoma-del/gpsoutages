@@ -13,6 +13,7 @@ from gps_io.plotting import BAR_HEIGHT_AXIS_UNITS
 from gps_io.plotting import build_duration_figure
 from gps_io.plotting import FIGURE_DIMENSIONS_INCHES
 from gps_io.plotting import FIGURE_DPI
+from gps_io.plotting import SELECTED_BAR_HEIGHT_AXIS_UNITS
 from gps_io.plotting import plot_duration_panels
 from gps_io.simulation import LossSimulation
 
@@ -99,8 +100,14 @@ def test_panel_annotations_use_ordered_draw_total_intervals() -> None:
     try:
         for axis in figure.axes:
             annotation = axis.texts[0].get_text()
+            assert "95%" not in annotation
+            assert [line.split(":")[0] for line in annotation.splitlines()] == [
+                "Direct",
+                "Indirect",
+                "Total",
+            ]
             match = re.search(
-                r"95% draw interval: \$(\d+\.\d{2})B to \$(\d+\.\d{2})B",
+                r"Total: \$\d+\.\d{2} \((\d+\.\d{2})-(\d+\.\d{2})\) B",
                 annotation,
             )
             assert match is not None
@@ -181,6 +188,12 @@ def test_selected_sector_canvas_matches_full_figure_bar_thickness() -> None:
         assert tuple(figures[1].get_size_inches()) == (
             FIGURE_DIMENSIONS_INCHES["selected_sectors"]
         )
+        assert figures[0].axes[0].patches[0].get_height() == pytest.approx(
+            BAR_HEIGHT_AXIS_UNITS
+        )
+        assert figures[1].axes[0].patches[0].get_height() == pytest.approx(
+            SELECTED_BAR_HEIGHT_AXIS_UNITS
+        )
         thicknesses = []
         for figure in figures:
             figure.canvas.draw()
@@ -188,10 +201,35 @@ def test_selected_sector_canvas_matches_full_figure_bar_thickness() -> None:
             patch = axis.patches[0]
             bottom = axis.transData.transform((0, patch.get_y()))[1]
             top = axis.transData.transform(
-                (0, patch.get_y() + BAR_HEIGHT_AXIS_UNITS)
+                (0, patch.get_y() + patch.get_height())
             )[1]
             thicknesses.append(abs(top - bottom) / figure.dpi)
         assert abs(thicknesses[0] - thicknesses[1]) < 0.01
     finally:
         for figure in figures:
             plt.close(figure)
+
+
+def test_selected_sector_figure_uses_four_rows_in_one_column() -> None:
+    figure = build_duration_figure(
+        _anti_correlated_simulation(),
+        price_year=2023,
+        selected_sectors=("A", "B"),
+        sector_labels={"A": "Alpha", "B": "Beta"},
+    )
+    try:
+        width, height = figure.get_size_inches()
+        assert width <= 8.0
+        assert height <= 6.8
+        assert len(figure.axes) == 4
+        figure.canvas.draw()
+        assert len({round(axis.get_position().x0, 6) for axis in figure.axes}) == 1
+        bottoms = [axis.get_position().y0 for axis in figure.axes]
+        assert bottoms == sorted(bottoms, reverse=True)
+        assert all(
+            [label.get_text() for label in axis.get_yticklabels()] == ["Alpha", "Beta"]
+            or [label.get_text() for label in axis.get_yticklabels()] == ["Beta", "Alpha"]
+            for axis in figure.axes
+        )
+    finally:
+        plt.close(figure)
