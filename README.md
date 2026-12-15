@@ -50,13 +50,5 @@ The source data snapshot is small enough to distribute with the code. Its origin
 Please cite the related work:
 
 ```bibtex
-@misc{oughton_major_2026,
-  title = {Major {Space} {Weather} {Risks} {Identified} via {Coupled} {Physics}-{Engineering}-{Economic} {Modeling}},
-  url = {https://arxiv.org/abs/2412.18032},
-  doi = {10.48550/arXiv.2412.18032},
-  publisher = {arXiv},
-  author = {Oughton, Edward J. and Bor, Dennies K. and Weigel, Robert and Gaunt, C. Trevor and Dogan, Ridvan and Huang, Liling and Love, Jeffrey J. and Wiltberger, Michael},
-  month = jun,
-  year = {2026},
-}
+
 ```
