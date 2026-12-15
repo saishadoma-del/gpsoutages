@@ -1,6 +1,6 @@
 # GPS Input-Output Model Sensitivity
 
-Author: Saisha Doma
+Author: Saisha Doma, Dennies K. Bor, Edward J. Oughton, Terry W. Griffin, Robert S. Weigel, Trevor Gaunt, Pierre Cilliers, Lucy Wilkerson
 
 This repository reproduces estimates of economic losses from disruptions to GPS services using the Leontief, Ghosh, and Inoperability Input-Output models. The implementation converts the original notebook calculations into validated Python modules, uses one matched set of dependency draws across all models, and records the configuration of each run.
 
