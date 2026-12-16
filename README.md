@@ -54,5 +54,5 @@ Please cite the related work:
 ```
 ## Acknowledgements
 
-DKB and EJO acknowledge support from the U.S. National Science Foundation (NSF) Division of Atmospheric and Geospace Sciences program under Award No. 2629145, ``AI-enabled, Uncertainty-Aware Space Weather Risk Characterization and Mitigation for Satellite Operations.'' Any opinions, findings, conclusions, or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of the National Science Foundation.
+DKB and EJO acknowledge support from the U.S. National Science Foundation (NSF) Division of Atmospheric and Geospace Sciences program under Award No. 2629145, "AI-enabled, Uncertainty-Aware Space Weather Risk Characterization and Mitigation for Satellite Operations." Any opinions, findings, conclusions, or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of the National Science Foundation.
 
