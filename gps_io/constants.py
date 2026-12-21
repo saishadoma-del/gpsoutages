@@ -73,3 +73,17 @@ FINAL_DEMAND_COLUMNS: Final[tuple[str, ...]] = (
 )
 
 TOTAL_INDUSTRY_OUTPUT_ROW: Final[str] = "T018"
+
+SUPPLY_COMMODITY_ROWS_EXTRA: Final[tuple[str, ...]] = ("Used", "Other")
+
+SUPPLY_MARGIN_COLUMNS: Final[dict[str, tuple[str, ...]]] = {
+    "Trade": ("42", "44RT"),
+    "Trans": ("48TW",),
+}
+
+TOTAL_COMMODITY_OUTPUT_COLUMN: Final[str] = "T019"
+
+TABLE_CONSTRUCTIONS: Final[tuple[str, ...]] = (
+    "industry_technology",
+    "use_direct",
+)

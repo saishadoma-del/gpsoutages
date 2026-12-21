@@ -18,5 +18,16 @@
     "The source file contains the industry, value added, final demand, and total output rows needed for the 13 sector aggregation.",
     "The 2023 interpretation is the documented reproduction configuration and is carried into the processed table headers and manuscript.",
     "The source is an ignored C-SWIM working-tree data asset rather than a file tracked at the recorded worktree head. The SHA-256 checksum identifies the adopted snapshot."
-  ]
+  ],
+  "verified_companion_release": {
+    "url": "https://apps.bea.gov/industry/release/zip/SUPPLY-USE.zip",
+    "archive_sha256": "ea81c1205ab824d9740695dc6242eba0315c009032b8a3853bef939a0469dc2c",
+    "worksheet": "2023",
+    "archive_http_last_modified": "Thu, 25 Sep 2025 12:30:06 GMT",
+    "archive_member": "Use_Sector.xlsx",
+    "workbook_sha256": "b2d33e61b0d1d78ae368c31e64c5c15cf92a3d7c1d86351e9433e2ef89360a7b",
+    "values_compared": 594,
+    "values_equal": true,
+    "supply_manifest": "data/manifests/bea-supply-table.json"
+  }
 }

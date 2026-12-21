@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "copied_utc_date": "2026-09-17",
+  "destination": "data/source/supply_tables.csv",
+  "sha256": "8b599051986226dad8388881f89dfaa08bff9e33301bd687f2538893f50a8d12",
+  "source": {
+    "url": "https://apps.bea.gov/industry/release/zip/SUPPLY-USE.zip",
+    "archive_sha256": "ea81c1205ab824d9740695dc6242eba0315c009032b8a3853bef939a0469dc2c",
+    "worksheet": "2023",
+    "archive_http_last_modified": "Thu, 25 Sep 2025 12:30:06 GMT",
+    "publisher": "U.S. Bureau of Economic Analysis",
+    "archive_member": "Supply_Sector.xlsx",
+    "workbook_sha256": "1f03950e8d27cbd9ab719c78f76b4bc43b34278e5660924e9d79e5ba5d7ce2c3"
+  },
+  "declared_interpretation": {
+    "source_unit": "million_usd",
+    "table_vintage": 2023,
+    "price_year": 2023,
+    "valuation": "Supply make block at basic prices, with margins, imports, and net product taxes bridging to purchaser prices."
+  },
+  "verification": {
+    "companion_use_sha256": "dadbab9eb428c60a5c401ae5ea03971492265c3a743c4c9ed289f507c06df990",
+    "companion_archive_member": "Use_Sector.xlsx",
+    "companion_workbook_sha256": "b2d33e61b0d1d78ae368c31e64c5c15cf92a3d7c1d86351e9433e2ef89360a7b",
+    "use_values_compared": 594,
+    "use_values_equal": true,
+    "published_commodity_totals_equal": true,
+    "commodity_rows_compared": 17
+  },
+  "replaces_sha256": "ee477c03b5fc2aa0bf8a7a37ea539150d9aa8f93b67843802fba1754ed9b8015",
+  "notes": [
+    "Extracted from the 2023 worksheet of the public BEA Supply-Use archive. The existing Use snapshot was retained unchanged.",
+    "Excel ellipses were converted to numeric zero, consistently with the verified companion Use snapshot. Names and worksheet formatting were omitted.",
+    "Published Supply T016 totals equal Use T019 totals for every commodity. Sums of individually rounded cells can differ from published totals by a few million dollars.",
+    "Trade and transport margins are allocated across all producing industries using their commodity production shares, including secondary producers."
+  ]
+}

@@ -12,6 +12,7 @@ Install [uv](https://docs.astral.sh/uv/), clone the repository, and run:
 uv sync --extra test --frozen
 uv run reproduce-gps-io \
   --use-table data/source/use_tables.csv \
+  --supply-table data/source/supply_tables.csv \
   --processed-dir data/processed/13sector \
   --output-dir results/reproduction \
   --figure-dir figures \
@@ -22,7 +23,11 @@ uv run reproduce-gps-io \
   --seed 42
 ```
 
-The command rebuilds the canonical 13 sector tables, numerical summaries, Monte Carlo draws, figures, and a machine readable run manifest. Generated outputs are written to `results/` and `figures/`. They are ignored by Git because they can be rebuilt from the tracked code and data.
+The command rebuilds the canonical 13 sector tables, numerical summaries, Monte Carlo draws, figures, and a machine readable run manifest.
+
+The 13 sector table is industry by industry. The BEA Use Table is commodity by industry, so the pipeline combines it with the Supply Table under the industry technology assumption. The allocation matrix D attributes each commodity's purchaser price value to domestic producing industries. Trade and transport margins follow the Supply Table's producer shares, including secondary producers, when they move from service commodities to purchased commodities. The direct requirements matrix is A = D B and final demand is f = D e. Industry rows are rescaled to the Use Table's output totals. The pipeline checks that gross output closes, x = A x + f, before computing either inverse. Closure is an accounting check under that rescaling. The run manifest separately records differences between source commodity totals and any allocation column sums above one. Pass `--table-construction use_direct` to reproduce the earlier construction that read the Use Table directly.
+
+Generated outputs are written to `results/` and `figures/`. They are ignored by Git because they can be rebuilt from the tracked code and data.
 
 The central 95% draw interval is the interval from the 2.5th to the 97.5th percentile across 10,000 Monte Carlo draws. It describes variation under the declared dependency distributions. It is not an observational confidence interval.
 
@@ -39,11 +44,11 @@ The tests cover input validation, model identities, sector alignment, determinis
 - `gps_io/`: validated data, model, simulation, summary, and plotting modules
 - `scripts/reproduce.py`: command line reproduction pipeline
 - `tests/`: unit, regression, and scientific tests
-- `data/source/`: compact source table used by the analysis
+- `data/source/`: compact BEA Use and Supply Tables used by the analysis
 - `data/processed/`: canonical 13 sector inputs rebuilt by the pipeline
 - `data/manifests/`: source provenance and checksum metadata
 
-The source data snapshot is small enough to distribute with the code. Its origin, interpretation, and SHA-256 checksum are recorded in `data/manifests/bea-use-table.json`.
+The source data snapshots are small enough to distribute with the code. Their origin, interpretation, and SHA-256 checksums are recorded in `data/manifests/bea-use-table.json` and `data/manifests/bea-supply-table.json`.
 
 ## Citation
 

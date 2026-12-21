@@ -34,17 +34,27 @@ PAPER_SELECTED_FIGURE_NAMES = {
     "iim": "Inoperability_IO_Model_S (1).png",
 }
 
+PAPER_SELECTED_X_LIMITS = {
+    "ghosh": 2.9,
+    "iim": 2.6,
+}
+# Loss-axis position where the panel statistics start in the selected figures.
+PAPER_SELECTED_ANNOTATION_X = 1.5
+
 
 DIRECT_COLOR = "darkred"
 INDIRECT_COLOR = "lightcoral"
 BACKGROUND_COLOR = "#F0F0F0"
 PANEL_LABELS = ("a", "b", "c", "d")
 FIGURE_DIMENSIONS_INCHES = {
-    "all_sectors": (8.0, 7.7),
-    "selected_sectors": (8.0, 3.3),
+    "all_sectors": (5.5, 7.0),
+    "selected_sectors": (5.5, 6.1),
 }
 FIGURE_DPI = 300
 BAR_HEIGHT_AXIS_UNITS = 0.72
+SELECTED_BAR_HEIGHT_AXIS_UNITS = 0.48
+SELECTED_BOTTOM_MARGIN_INCHES = 0.10
+SELECTED_XLABEL_POSITION_INCHES = 0.31
 PLOT_RC_PARAMS = {
     "font.family": "Times New Roman",
     "font.size": 9,
@@ -54,20 +64,21 @@ PLOT_RC_PARAMS = {
 
 
 def _format_panel_statistics(economy: pd.DataFrame) -> str:
-    total = economy.loc["total"]
-    low = float(total["low_2.5pct"])
-    mean = float(total["mean"])
-    high = float(total["high_97.5pct"])
-    if not low <= mean <= high:
-        raise ValueError(
-            "Economy interval must be ordered as low <= mean <= high"
-        )
-    return (
-        f"Direct: ${economy.loc['direct', 'mean']:.2f}B\n"
-        f"Indirect: ${economy.loc['indirect', 'mean']:.2f}B\n"
-        f"Total: ${mean:.2f}B\n"
-        f"95% draw interval: ${low:.2f}B to ${high:.2f}B"
-    )
+    lines = []
+    for effect, label in (
+        ("direct", "Direct"),
+        ("indirect", "Indirect"),
+        ("total", "Total"),
+    ):
+        low = float(economy.loc[effect, "low_2.5pct"])
+        mean = float(economy.loc[effect, "mean"])
+        high = float(economy.loc[effect, "high_97.5pct"])
+        if not low <= mean <= high:
+            raise ValueError(
+                "Economy interval must be ordered as low <= mean <= high"
+            )
+        lines.append(f"{label}: ${mean:.2f} ({low:.2f}-{high:.2f}) B")
+    return "\n".join(lines)
 
 
 def build_duration_figure(
@@ -76,8 +87,13 @@ def build_duration_figure(
     price_year: int,
     selected_sectors: tuple[str, ...] | None = None,
     sector_labels: Mapping[str, str] = SECTOR_LABELS,
+    x_limit: float | None = None,
+    annotation_x: float | None = None,
 ) -> Figure:
-    """Build a four-panel outage-duration figure without saving it."""
+    """Build a four-panel outage-duration figure without saving it.
+
+    All sectors use a two by two grid. Selected sectors use four rows in one column.
+    """
     annual_simulation.validate()
     sectors = list(annual_simulation.total.columns)
     if selected_sectors is not None:
@@ -103,27 +119,43 @@ def build_duration_figure(
         .max()
         for simulation in duration_simulations.values()
     )
-    x_limit = max(float(max_upper) * 1.12, 1e-9)
+    if x_limit is None:
+        x_limit = max(float(max_upper) * 1.12, 1e-9)
+    elif x_limit * (1 - 0.012) < float(max_upper):
+        raise ValueError(
+            f"x_limit {x_limit:g} would clip the largest interval bound {float(max_upper):.4g}"
+        )
+    if annotation_x is not None and not 0 <= annotation_x < x_limit:
+        raise ValueError(
+            f"annotation_x {annotation_x:g} must lie within the loss axis [0, {x_limit:g})"
+        )
     baseline_gap = x_limit * 0.012
     figure_kind = (
         "all_sectors" if selected_sectors is None else "selected_sectors"
     )
     figure_size = FIGURE_DIMENSIONS_INCHES[figure_kind]
-    layout_bottom = 0.075 if selected_sectors is None else 0.18
-    xlabel_y = 0.045 if selected_sectors is None else 0.095
+    bar_height = (
+        BAR_HEIGHT_AXIS_UNITS
+        if selected_sectors is None
+        else SELECTED_BAR_HEIGHT_AXIS_UNITS
+    )
+    layout_bottom = SELECTED_BOTTOM_MARGIN_INCHES / figure_size[1]
+    xlabel_y = SELECTED_XLABEL_POSITION_INCHES / figure_size[1]
 
     with mpl.rc_context(PLOT_RC_PARAMS):
+        rows, columns = (2, 2) if selected_sectors is None else (4, 1)
         figure, axes = plt.subplots(
-            2,
-            2,
+            rows,
+            columns,
             figsize=figure_size,
             sharex=True,
             sharey=True,
+            squeeze=False,
         )
         positions = np.arange(len(sector_order))[::-1]
 
         for panel, hours in enumerate(OUTAGE_HOURS):
-            row, column = divmod(panel, 2)
+            row, column = divmod(panel, columns)
             axis = axes[row, column]
             simulation = duration_simulations[hours]
             summaries = summarize_sectors(simulation)
@@ -147,7 +179,7 @@ def build_duration_figure(
                 left=baseline_gap,
                 color=DIRECT_COLOR,
                 alpha=0.8,
-                height=BAR_HEIGHT_AXIS_UNITS,
+                height=bar_height,
                 zorder=3,
             )
             axis.barh(
@@ -156,7 +188,7 @@ def build_duration_figure(
                 left=direct + baseline_gap,
                 color=INDIRECT_COLOR,
                 alpha=0.8,
-                height=BAR_HEIGHT_AXIS_UNITS,
+                height=bar_height,
                 zorder=3,
             )
             axis.errorbar(
@@ -179,11 +211,15 @@ def build_duration_figure(
                 pad=6,
             )
             axis.text(
-                0.98,
+                0.98 if annotation_x is None else annotation_x,
                 0.04,
                 _format_panel_statistics(economy),
-                transform=axis.transAxes,
-                ha="right",
+                transform=(
+                    axis.transAxes
+                    if annotation_x is None
+                    else axis.get_xaxis_transform()
+                ),
+                ha="right" if annotation_x is None else "left",
                 va="bottom",
                 fontsize=7.6,
                 parse_math=False,
@@ -220,7 +256,7 @@ def build_duration_figure(
                 axis.set_yticklabels(labels, fontsize=8)
             else:
                 axis.tick_params(axis="y", labelleft=False, left=False)
-            if row == 0:
+            if row != rows - 1:
                 axis.tick_params(axis="x", labelbottom=False)
             axis.set_facecolor(BACKGROUND_COLOR)
 
@@ -267,6 +303,8 @@ def plot_duration_panels(
     price_year: int,
     selected_sectors: tuple[str, ...] | None = None,
     sector_labels: Mapping[str, str] = SECTOR_LABELS,
+    x_limit: float | None = None,
+    annotation_x: float | None = None,
 ) -> None:
     """Save a compact duration figure and close its Matplotlib resources."""
     figure = build_duration_figure(
@@ -274,6 +312,8 @@ def plot_duration_panels(
         price_year=price_year,
         selected_sectors=selected_sectors,
         sector_labels=sector_labels,
+        x_limit=x_limit,
+        annotation_x=annotation_x,
     )
     destination = Path(output_path)
     destination.parent.mkdir(parents=True, exist_ok=True)

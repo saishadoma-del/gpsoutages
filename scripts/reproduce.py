@@ -23,6 +23,7 @@ import pandas as pd
 from gps_io.constants import GPS_DEPENDENCY_RANGES
 from gps_io.constants import OUTAGE_HOURS
 from gps_io.constants import SECTOR_GROUPS
+from gps_io.constants import TABLE_CONSTRUCTIONS
 from gps_io.data import build_technology_tables_from_csv
 from gps_io.data import write_technology_tables
 from gps_io.models import InputOutputModel
@@ -30,7 +31,12 @@ from gps_io.plotting import BAR_HEIGHT_AXIS_UNITS
 from gps_io.plotting import FIGURE_DIMENSIONS_INCHES
 from gps_io.plotting import FIGURE_DPI
 from gps_io.plotting import PAPER_FIGURE_NAMES
+from gps_io.plotting import PAPER_SELECTED_ANNOTATION_X
 from gps_io.plotting import PAPER_SELECTED_FIGURE_NAMES
+from gps_io.plotting import PAPER_SELECTED_X_LIMITS
+from gps_io.plotting import SELECTED_BAR_HEIGHT_AXIS_UNITS
+from gps_io.plotting import SELECTED_BOTTOM_MARGIN_INCHES
+from gps_io.plotting import SELECTED_XLABEL_POSITION_INCHES
 from gps_io.plotting import plot_duration_panels
 from gps_io.simulation import draw_dependency_fractions
 from gps_io.simulation import scale_to_outage
@@ -128,12 +134,30 @@ def reproduce(args: argparse.Namespace) -> None:
     figure_dir = args.figure_dir.resolve()
     processed_dir = args.processed_dir.resolve()
 
-    log.info("Building technology tables from %s", use_table_path)
+    supply_table_path = (
+        args.supply_table.resolve()
+        if args.table_construction == "industry_technology"
+        else None
+    )
+    log.info(
+        "Building technology tables from %s with the %s construction",
+        use_table_path,
+        args.table_construction,
+    )
     tables = build_technology_tables_from_csv(
         use_table_path,
+        supply_table_path=supply_table_path,
         source_unit=args.source_unit,
         price_year=args.price_year,
         table_vintage=args.table_vintage,
+    )
+    closure = tables.closure_residual()
+    closure_max = float(closure.abs().max())
+    closure_relative = closure_max / float(tables.gross_output.sum())
+    log.info(
+        "Closure residual x - (Ax + f): max abs %.4g billion USD, %.3g of total output",
+        closure_max,
+        closure_relative,
     )
     if not args.figures_only:
         write_technology_tables(
@@ -186,12 +210,16 @@ def reproduce(args: argparse.Namespace) -> None:
                 selected_path,
                 price_year=args.price_year,
                 selected_sectors=("MANUF", "TRANS", "AGR"),
+                x_limit=PAPER_SELECTED_X_LIMITS[model_name],
+                annotation_x=PAPER_SELECTED_ANNOTATION_X,
             )
             plot_duration_panels(
                 simulation,
                 selected_path.with_suffix(".pdf"),
                 price_year=args.price_year,
                 selected_sectors=("MANUF", "TRANS", "AGR"),
+                x_limit=PAPER_SELECTED_X_LIMITS[model_name],
+                annotation_x=PAPER_SELECTED_ANNOTATION_X,
             )
 
     log.info("Wrote figures to %s", figure_dir)
@@ -204,9 +232,29 @@ def reproduce(args: argparse.Namespace) -> None:
         "source": {
             "path": args.use_table.as_posix(),
             "sha256": _sha256(use_table_path),
+            "supply_table": (
+                None
+                if supply_table_path is None
+                else {
+                    "path": args.supply_table.as_posix(),
+                    "sha256": _sha256(supply_table_path),
+                }
+            ),
             "source_unit": args.source_unit,
             "table_vintage": args.table_vintage,
             "price_year": args.price_year,
+        },
+        "technology_table": {
+            "construction": tables.construction,
+            "construction_details": tables.construction_details,
+            "closure_max_abs_residual": closure_max,
+            "closure_relative_to_total_output": closure_relative,
+            "primary_inputs_minus_value_added": {
+                sector: float(value)
+                for sector, value in (
+                    tables.primary_inputs() - tables.total_value_added
+                ).items()
+            },
         },
         "model": {
             "sector_groups": {
@@ -238,7 +286,14 @@ def reproduce(args: argparse.Namespace) -> None:
                 for name, dimensions in FIGURE_DIMENSIONS_INCHES.items()
             },
             "dpi": FIGURE_DPI,
-            "bar_height_axis_units": BAR_HEIGHT_AXIS_UNITS,
+            "bar_height_axis_units": {
+                "all_sectors": BAR_HEIGHT_AXIS_UNITS,
+                "selected_sectors": SELECTED_BAR_HEIGHT_AXIS_UNITS,
+            },
+            "selected_bottom_margin_inches": SELECTED_BOTTOM_MARGIN_INCHES,
+            "selected_xlabel_position_inches": (
+                SELECTED_XLABEL_POSITION_INCHES
+            ),
             "bbox_inches": None,
         },
         "software": {
@@ -261,6 +316,22 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         required=True,
         help="Path to the compact BEA Use Table CSV.",
+    )
+    parser.add_argument(
+        "--supply-table",
+        type=Path,
+        default=None,
+        help="Path to the compact BEA Supply Table CSV. Required for industry_technology.",
+    )
+    parser.add_argument(
+        "--table-construction",
+        choices=TABLE_CONSTRUCTIONS,
+        default="industry_technology",
+        help=(
+            "industry_technology builds a closed industry by industry table from the "
+            "Use and Supply Tables. use_direct reads the Use Table as if it were "
+            "industry by industry and is kept only to reproduce earlier results."
+        ),
     )
     parser.add_argument(
         "--processed-dir",
@@ -303,7 +374,11 @@ def main() -> None:
         format="%(levelname)s %(name)s: %(message)s",
     )
     logging.getLogger("fontTools.subset").setLevel(logging.WARNING)
-    reproduce(build_parser().parse_args())
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.table_construction == "industry_technology" and args.supply_table is None:
+        parser.error("--supply-table is required for the industry_technology construction")
+    reproduce(args)
 
 
 if __name__ == "__main__":
