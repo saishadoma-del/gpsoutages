@@ -1,6 +1,6 @@
 # GPS Input-Output Model Sensitivity
 
-Author: Saisha Doma
+Author: Saisha Doma, Dennies K. Bor, Edward J. Oughton, Terry W. Griffin, Robert S. Weigel, Trevor Gaunt, Pierre Cilliers, Lucy Wilkerson
 
 This repository reproduces estimates of economic losses from disruptions to GPS services using the Leontief, Ghosh, and Inoperability Input-Output models. The implementation converts the original notebook calculations into validated Python modules, uses one matched set of dependency draws across all models, and records the configuration of each run.
 
@@ -55,13 +55,9 @@ The source data snapshots are small enough to distribute with the code. Their or
 Please cite the related work:
 
 ```bibtex
-@article{oughton2026risks,
-  author = {Oughton, E. J. and Bor, D. K. and Weigel, R. S. and Gaunt, C. T. and Dogan, R. and Huang, L. and Love, J. J. and Wiltberger, M.},
-  title = {Major Space Weather Risks Identified via Coupled Physics-Engineering-Economic Modeling},
-  journal = {AGU Advances},
-  year = {2026},
-  volume = {7},
-  pages = {e2026AV002367},
-  doi = {10.1029/2026AV002367}
-}
+
 ```
+## Acknowledgements
+
+DKB and EJO acknowledge support from the U.S. National Science Foundation (NSF) Division of Atmospheric and Geospace Sciences program under Award No. 2629145, "AI-enabled, Uncertainty-Aware Space Weather Risk Characterization and Mitigation for Satellite Operations." Any opinions, findings, conclusions, or recommendations expressed in this material are those of the authors and do not necessarily reflect the views of the National Science Foundation.
+
